@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOOLEAN TOOLS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:12px;background:#292929;color:#eee;font:13px/1.45 Arial,"Microsoft JhengHei",sans-serif}
+.title{font-size:15px;font-weight:bold;letter-spacing:.5px}.sub{color:#aaa;font-size:11px;margin:3px 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{min-height:48px;border:1px solid #555;border-radius:6px;background:#3b3b3b;color:#f4f4f4;font-weight:bold;cursor:pointer}
+button:hover{background:#505050;border-color:#888}.union{border-left:4px solid #58a6d8}.subtract{border-left:4px solid #d66b6b}.intersect{border-left:4px solid #69b982}.exclude{border-left:4px solid #d6b45c}
+#check{width:100%;min-height:34px;margin-top:10px;background:#333;border-style:dashed;font-weight:normal}
+#status{margin-top:12px;min-height:78px;padding:9px;border:1px solid #484848;border-radius:5px;background:#222;color:#cfcfcf;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.note{color:#999;font-size:10px;margin-top:9px}
+</style></head><body>
+<div class="title">BOOLEAN TOOLS</div><div class="sub">Photopea 右側專用面板｜原型 0.1</div>
+<div class="grid">
+<button class="union" data-op="UNION">UNION<br><small>聯集</small></button>
+<button class="subtract" data-op="SUBTRACT">SUBTRACT<br><small>減去前方形狀</small></button>
+<button class="intersect" data-op="INTERSECT">INTERSECT<br><small>交集</small></button>
+<button class="exclude" data-op="EXCLUDE">EXCLUDE<br><small>排除重疊</small></button>
+</div>
+<button id="check">檢查目前選取圖層</button>
+<div id="status">面板已載入。請先按「檢查目前選取圖層」測試與 Photopea 的通訊。</div>
+<div class="note">0.1 版只測試面板通訊與圖層辨識；尚未執行布林修改，避免誤改文件。</div>
+<script>
+(function(){
+ const status=document.getElementById("status");
+ function send(script){
+   if(!window.parent||window.parent===window){status.textContent="錯誤：面板未在 Photopea 外掛框架中開啟。";return;}
+   window.parent.postMessage(script,"*");status.textContent="已送出指令，等待 Photopea 回覆…";
+ }
+ function diagnostic(label){
+   return "(function(){try{var d=app.activeDocument;if(!d){app.echoToOE("+JSON.stringify(label+"：目前沒有開啟文件。")+");return;}var a=[];for(var i=0;i<d.layers.length;i++){var L=d.layers[i];if(L.selected)a.push(L.name+' ['+L.typename+', kind='+L.kind+', Shape='+(L.kind==LayerKind.SOLIDFILL)+']');}app.echoToOE("+JSON.stringify(label+"｜選取圖層數量：")+"+a.length+'\\n'+a.join('\\n'));}catch(e){app.echoToOE("+JSON.stringify(label+"｜錯誤：")+"+e.message);}})();";
+ }
+ document.getElementById("check").addEventListener("click",()=>send(diagnostic("圖層診斷")));
+ document.querySelectorAll("[data-op]").forEach(b=>b.addEventListener("click",()=>send(diagnostic(b.dataset.op+" 按鈕通訊測試"))));
+ window.addEventListener("message",e=>{if(typeof e.data==="string"&&e.data!=="done")status.textContent=e.data;});
+})();
+</script></body></html>
